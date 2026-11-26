@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>100 Days to Change — 百日目標實踐日誌</title>
+  <meta name="description" content="結合每日感恩盤點、目標對焦、內在阻力覺察、15 分鐘微行動與百遍書寫的純前端百日實踐工具，所有資料僅儲存在您的瀏覽器本機。" />
+  <meta property="og:title" content="100 Days to Change — 百日目標實踐日誌" />
+  <meta property="og:description" content="覺察當下、聚焦目標、每日微行動。純前端離線可用，資料 100% 儲存在使用者本機瀏覽器。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23114735'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='serif' font-weight='700' font-size='34'%3E%E7%99%BE%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #F4F6F5;
+      --surface: #FFFFFF;
+      --ink: #111815;
+      --ink2: #2D3833;
+      --mute: #52605A;
+      --hair: #DCE3DF;
+      --accent: #1B6B50;
+      --accent-dark: #114735;
+      --bronze: #9A4A0B;
+      --bronze-soft: #FEF3C7;
+    }
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-serif-tc {
+      font-family: "Noto Serif TC", Georgia, serif;
+    }
+    .font-mono-code {
+      font-family: "Google Sans Code", monospace;
+    }
+    .check-pattern {
+      background-color: #FCFBF7;
+      background-image: radial-gradient(#D5DDD9 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+    }
+    canvas#sigCanvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-[#11241C] text-white text-sm font-medium shadow-lg transition-all duration-200 max-w-sm">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMsg">已儲存</span>
+  </div>
+
+  <!-- Top Navigation & Season Progress -->
+  <header class="sticky top-0 z-30 bg-[#F4F6F5]/95 backdrop-blur border-b border-[#DCE3DF]">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-[#114735] text-white flex items-center justify-center font-serif-tc font-bold text-base shadow-sm">
+            百
+          </div>
+          <div>
+            <h1 class="font-serif-tc font-bold text-lg sm:text-xl text-[#111815] leading-tight">百日目標實踐日誌</h1>
+            <p class="text-xs text-[#52605A]">覺察當下・聚焦目標・每日微行動</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <div class="font-mono-code text-xs font-medium text-[#114735]">
+              已完成 <span id="completedDaysCount" class="text-sm font-bold">0</span> / 100 天
+            </div>
+            <div class="w-28 sm:w-36 h-1.5 bg-[#DCE3DF] rounded-full overflow-hidden mt-1">
+              <div id="seasonProgressBar" class="h-full bg-[#1B6B50] transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Tab Navigation -->
+      <nav class="flex items-center gap-1.5 mt-3.5 overflow-x-auto pb-0.5" aria-label="主要導覽">
+        <button type="button" data-tab="today" class="nav-tab flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors bg-[#114735] text-white">
+          <i data-lucide="sun" class="w-4 h-4"></i>
+          <span>每日校準</span>
+        </button>
+        <button type="button" data-tab="check" class="nav-tab flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors text-[#2D3833] hover:bg-[#E4EAE6]">
+          <i data-lucide="scroll-text" class="w-4 h-4"></i>
+          <span>目標支票</span>
+        </button>
+        <button type="button" data-tab="ritual" class="nav-tab flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors text-[#2D3833] hover:bg-[#E4EAE6]">
+          <i data-lucide="pen-tool" class="w-4 h-4"></i>
+          <span>百遍書寫</span>
+        </button>
+        <button type="button" data-tab="journey" class="nav-tab flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors text-[#2D3833] hover:bg-[#E4EAE6]">
+          <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+          <span>百日足跡</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- TAB 1: TODAY (4-Question Guided Flow) -->
+    <section id="tab-today" class="tab-panel space-y-6">
+      <!-- Active Check Banner -->
+      <div class="rounded-2xl bg-white border border-[#DCE3DF] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-[#114735] border border-emerald-200">
+              目前核心目標
+            </span>
+            <span id="bannerDaysLeft" class="font-mono-code text-xs text-[#9A4A0B] font-medium">剩餘 100 天</span>
+          </div>
+          <div class="font-serif-tc font-bold text-lg text-[#111815]" id="bannerCheckTitle">尚未設定目標支票</div>
+          <p class="text-xs text-[#52605A]" id="bannerCheckPurpose">點擊右側按鈕設定你的具體目標數值、用途與期限</p>
+        </div>
+        <button type="button" id="goToCheckBtn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-[#F4F6F5] hover:bg-[#E4EAE6] text-[#114735] border border-[#DCE3DF] transition-colors shrink-0">
+          編輯支票 →
+        </button>
+      </div>
+
+      <!-- Date & Day Selector -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="font-mono-code text-xs text-[#52605A]" id="todayDateLabel">2026-11-26</span>
+          <h2 class="font-serif-tc font-bold text-2xl text-[#111815]">今日實踐校準</h2>
+        </div>
+        <span id="todayStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-[#9A4A0B] border border-amber-200">
+          尚未完成今日紀錄
+        </span>
+      </div>
+
+      <!-- 4 Questions Form -->
+      <div class="space-y-5">
+        <!-- Q1: Gratitude -->
+        <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <label for="q1Input" class="font-serif-tc font-bold text-base sm:text-lg text-[#111815]">
+              1. 今日感恩盤點（看見已擁有的資源）
+            </label>
+            <span class="font-mono-code text-xs text-[#114735]">STEP 01</span>
+          </div>
+          <p class="text-xs text-[#52605A]">寫下 1～3 件具體感謝的人事物或昨日的小進步，讓自己先回到安定與充實的狀態。</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="q1-chip px-2.5 py-1 rounded-lg text-xs bg-[#F4F6F5] hover:bg-emerald-50 text-[#2D3833] border border-[#DCE3DF] transition-colors">+ 健康的身體與清醒的早晨</button>
+            <button type="button" class="q1-chip px-2.5 py-1 rounded-lg text-xs bg-[#F4F6F5] hover:bg-emerald-50 text-[#2D3833] border border-[#DCE3DF] transition-colors">+ 願意為目標行動的自己</button>
+            <button type="button" class="q1-chip px-2.5 py-1 rounded-lg text-xs bg-[#F4F6F5] hover:bg-emerald-50 text-[#2D3833] border border-[#DCE3DF] transition-colors">+ 身邊支持我的人</button>
+          </div>
+          <textarea id="q1Input" rows="3" class="w-full rounded-xl border border-[#DCE3DF] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#111815] focus:outline-none focus:ring-2 focus:ring-[#1B6B50] focus:bg-white transition-all" placeholder="例如：感謝昨天自己把提案大綱寫完了；感謝早上一杯熱咖啡的專注時光..."></textarea>
+        </div>
+
+        <!-- Q2: Vision -->
+        <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <label for="q2Input" class="font-serif-tc font-bold text-base sm:text-lg text-[#111815]">
+              2. 目標畫面對焦（確認想達成的成果）
+            </label>
+            <span class="font-mono-code text-xs text-[#114735]">STEP 02</span>
+          </div>
+          <p class="text-xs text-[#52605A]">不只是模糊的念頭，而是具體描繪你希望達成的畫面、量化指標與完成時間。</p>
+          <textarea id="q2Input" rows="2" class="w-full rounded-xl border border-[#DCE3DF] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#111815] focus:outline-none focus:ring-2 focus:ring-[#1B6B50] focus:bg-white transition-all" placeholder="例如：在 100 天內穩定建立副業現金流，存下第一筆專案基金..."></textarea>
+        </div>
+
+        <!-- Q3: Limiting Belief -->
+        <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <label for="q3Input" class="font-serif-tc font-bold text-base sm:text-lg text-[#111815]">
+              3. 內在阻力覺察（整理自我懷疑與信念）
+            </label>
+            <span class="font-mono-code text-xs text-[#9A4A0B]">STEP 03</span>
+          </div>
+          <p class="text-xs text-[#52605A]">點選下方常見的內在阻力標籤，系統會提供一個「認知重構」視角協助鬆綁。</p>
+          <div class="flex flex-wrap gap-1.5" id="beliefChips">
+            <button type="button" data-belief="怕失敗被笑" class="belief-chip px-2.5 py-1 rounded-lg text-xs bg-[#F4F6F5] hover:bg-amber-50 text-[#2D3833] border border-[#DCE3DF] transition-colors">怕失敗或被笑</button>
+            <button type="button" data-belief="覺得自己不夠格" class="belief-chip px-2.5 py-1 rounded-lg text-xs bg-[#F4F6F5] hover:bg-amber-50 text-[#2D3833] border border-[#DCE3DF] transition-colors">覺得自己不夠格</button>
+            <button type="button" data-belief="完美主義拖延" class="belief-chip px-2.5 py-1 rounded-lg text-xs bg-[#F4F6F5] hover:bg-amber-50 text-[#2D3833] border border-[#DCE3DF] transition-colors">完美主義拖延</button>
+            <button type="button" data-belief="害怕金錢匱乏" class="belief-chip px-2.5 py-1 rounded-lg text-xs bg-[#F4F6F5] hover:bg-amber-50 text-[#2D3833] border border-[#DCE3DF] transition-colors">害怕資源或金錢不夠</button>
+          </div>
+          <textarea id="q3Input" rows="2" class="w-full rounded-xl border border-[#DCE3DF] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#111815] focus:outline-none focus:ring-2 focus:ring-[#9A4A0B] focus:bg-white transition-all" placeholder="寫下今天腦中冒出的自我懷疑..."></textarea>
+
+          <!-- Reframe Callout -->
+          <div id="reframeBox" class="hidden rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-xs sm:text-sm text-[#7A3908] space-y-1">
+            <div class="font-bold flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>認知重構建議</span>
+            </div>
+            <p id="reframeText" class="leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Q4: Micro Action -->
+        <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <label for="q4Input" class="font-serif-tc font-bold text-base sm:text-lg text-[#111815]">
+              4. 今日微行動（15 分鐘可完成的一小步）
+            </label>
+            <span class="font-mono-code text-xs text-[#114735]">STEP 04</span>
+          </div>
+          <p class="text-xs text-[#52605A]">把大目標拆解成今天就能動手做的最小單位，讓計畫真正進入生活。</p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="q4Input" type="text" class="flex-1 rounded-xl border border-[#DCE3DF] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#111815] focus:outline-none focus:ring-2 focus:ring-[#1B6B50] focus:bg-white transition-all" placeholder="例如：研究目標客群的報價方式並寫下 3 點筆記" />
+            <button type="button" id="q4DoneToggle" class="px-4 py-2.5 rounded-xl text-sm font-medium border border-[#DCE3DF] bg-[#F4F6F5] text-[#2D3833] hover:bg-emerald-50 transition-colors flex items-center justify-center gap-1.5 shrink-0">
+              <span id="q4DoneIconWrap" class="inline-flex items-center"></span>
+              <span id="q4DoneLabel">標記行動完成</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Save Button -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button type="button" id="promoteEvidenceBtn" class="px-4 py-2.5 rounded-xl text-xs font-medium text-[#114735] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors flex items-center gap-1.5">
+            <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+            <span>將今日行動存入「突破紀錄」</span>
+          </button>
+          <button type="button" id="saveTodayBtn" class="px-6 py-3 rounded-xl text-sm font-semibold bg-[#114735] hover:bg-[#1B6B50] text-white shadow-sm transition-colors flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>完成今日實踐紀錄</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GOAL COMMITMENT CHECK -->
+    <section id="tab-check" class="tab-panel hidden space-y-6">
+      <div class="space-y-1">
+        <h2 class="font-serif-tc font-bold text-2xl text-[#111815]">數位目標支票</h2>
+        <p class="text-sm text-[#52605A]">把目標的數值、用途與期限清楚寫下，讓抽象的想法化為可追蹤的行動承諾。</p>
+      </div>
+
+      <!-- Check Preview Card -->
+      <div class="check-pattern rounded-3xl border-2 border-[#114735]/30 p-6 sm:p-8 shadow-sm relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#114735] via-[#1B6B50] to-[#9A4A0B]"></div>
+
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#DCE3DF] pb-4">
+          <div>
+            <div class="font-mono-code text-xs tracking-wider text-[#114735] font-medium">GOAL COMMITMENT · 100 DAYS</div>
+            <h3 class="font-serif-tc font-bold text-xl text-[#111815] mt-1">百日目標承諾支票</h3>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-[#52605A]">目標兌現期限</div>
+            <div class="font-mono-code text-sm font-bold text-[#9A4A0B]" id="checkPreviewDate">2027-03-06</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6">
+          <div>
+            <div class="text-xs text-[#52605A] mb-1">目標數值／核心指標</div>
+            <div class="font-serif-tc font-bold text-2xl sm:text-3xl text-[#114735]" id="checkPreviewAmount">NT$ 100,000</div>
+          </div>
+          <div>
+            <div class="text-xs text-[#52605A] mb-1">明確用途與畫面</div>
+            <div class="text-base font-medium text-[#111815]" id="checkPreviewPurpose">建立個人緊急預備金／完成專案里程碑</div>
+          </div>
+        </div>
+
+        <!-- Progress toward check -->
+        <div class="space-y-2 border-t border-[#DCE3DF] pt-4">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-[#52605A]">目前累積推進進度</span>
+            <span class="font-mono-code font-bold text-[#114735]" id="checkProgressLabel">0% (NT$ 0 / 100,000)</span>
+          </div>
+          <div class="w-full h-2.5 bg-[#E4EAE6] rounded-full overflow-hidden">
+            <div id="checkProgressBar" class="h-full bg-gradient-to-r from-[#1B6B50] to-[#9A4A0B] transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Signature display -->
+        <div class="mt-6 flex items-end justify-between gap-4">
+          <div class="text-xs text-[#52605A]">
+            「把方向寫清楚，用每天的行動累積成真實的改變。」
+          </div>
+          <div class="text-right">
+            <img id="sigPreviewImg" class="h-12 w-36 object-contain border-b border-[#111815]/40 hidden ml-auto" alt="個人簽名" />
+            <div id="sigEmptyLabel" class="h-10 w-36 border-b border-[#111815]/40 flex items-end justify-center text-xs text-[#52605A] pb-1">
+              尚未簽署
+            </div>
+            <div class="text-[11px] text-[#52605A] mt-1">實踐者簽署</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Check Editor & Progress Logger -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-4 shadow-sm">
+          <h3 class="font-serif-tc font-bold text-lg text-[#111815]">設定支票內容</h3>
+          <div class="space-y-3">
+            <div>
+              <label for="checkAmountInput" class="block text-xs font-medium text-[#2D3833] mb-1">目標數值（金額或量化指標）</label>
+              <input id="checkAmountInput" type="number" min="1" class="w-full rounded-xl border border-[#DCE3DF] px-3 py-2 text-sm" placeholder="100000" />
+            </div>
+            <div>
+              <label for="checkUnitInput" class="block text-xs font-medium text-[#2D3833] mb-1">顯示前綴／單位</label>
+              <input id="checkUnitInput" type="text" class="w-full rounded-xl border border-[#DCE3DF] px-3 py-2 text-sm" placeholder="NT$ " />
+            </div>
+            <div>
+              <label for="checkPurposeInput" class="block text-xs font-medium text-[#2D3833] mb-1">具體用途與渴望畫面</label>
+              <input id="checkPurposeInput" type="text" class="w-full rounded-xl border border-[#DCE3DF] px-3 py-2 text-sm" placeholder="例如：存下進修基金、完成副業專案或達成年度儲蓄目標" />
+            </div>
+            <div>
+              <label for="checkDateInput" class="block text-xs font-medium text-[#2D3833] mb-1">目標期限</label>
+              <input id="checkDateInput" type="date" class="w-full rounded-xl border border-[#DCE3DF] px-3 py-2 text-sm" />
+            </div>
+            <button type="button" id="saveCheckBtn" class="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#114735] hover:bg-[#1B6B50] text-white transition-colors">
+              更新目標支票
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <!-- Log Progress -->
+          <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-3 shadow-sm">
+            <h3 class="font-serif-tc font-bold text-lg text-[#111815]">記錄推進額度</h3>
+            <p class="text-xs text-[#52605A]">每存下一筆款項、完成一項任務或推進一個里程碑，立刻記錄累積進度。</p>
+            <div class="flex gap-2">
+              <input id="addProgressInput" type="number" min="1" class="flex-1 rounded-xl border border-[#DCE3DF] px-3 py-2 text-sm" placeholder="輸入推進數值（如 1000）" />
+              <button type="button" id="addProgressBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#9A4A0B] hover:bg-[#7A3908] text-white transition-colors shrink-0">
+                + 推進
+              </button>
+            </div>
+            <div class="pt-2 border-t border-[#DCE3DF]/70 flex gap-2 items-center">
+              <input id="setProgressInput" type="number" min="0" class="flex-1 rounded-xl border border-[#DCE3DF] px-3 py-1.5 text-xs" placeholder="輸入誤植校正後的總累計值（0 可歸零）" />
+              <button type="button" id="setProgressBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F4F6F5] hover:bg-[#E4EAE6] text-[#2D3833] border border-[#DCE3DF] transition-colors shrink-0">
+                直接設定累計值
+              </button>
+            </div>
+          </div>
+
+          <!-- Signature Pad -->
+          <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-3 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-serif-tc font-bold text-lg text-[#111815]">手寫簽署承諾</h3>
+              <div class="flex items-center gap-3">
+                <button type="button" id="clearSigBtn" class="text-xs text-[#52605A] hover:text-[#111815]">清除重簽</button>
+                <button type="button" id="removeSigBtn" class="text-xs text-[#9A4A0B] hover:underline">移除支票簽名</button>
+              </div>
+            </div>
+            <canvas id="sigCanvas" width="360" height="110" class="w-full h-28 rounded-xl border border-dashed border-[#DCE3DF] bg-[#FAFBFB] cursor-crosshair"></canvas>
+            <button type="button" id="saveSigBtn" class="w-full py-2 rounded-xl text-xs font-semibold bg-[#F4F6F5] hover:bg-[#E4EAE6] text-[#114735] border border-[#DCE3DF] transition-colors">
+              將簽名印上支票
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 100x WRITING -->
+    <section id="tab-ritual" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-serif-tc font-bold text-2xl text-[#111815]">百遍目標書寫</h2>
+          <p class="text-sm text-[#52605A]">透過重複書寫加深大腦對核心目標的專注印象。本模式禁止複製貼上，請靜下心親手敲出每一遍。</p>
+        </div>
+        <div class="font-mono-code text-lg font-bold text-[#114735] bg-white px-4 py-2 rounded-xl border border-[#DCE3DF]">
+          <span id="ritualCount">0</span> / 100
+        </div>
+      </div>
+
+      <!-- Target Goal Setting -->
+      <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="ritualTargetInput" class="text-xs font-medium text-[#52605A]">設定本次要書寫 100 遍的目標句</label>
+          <button type="button" id="resetRitualBtn" class="text-xs text-[#9A4A0B] hover:underline">重置計數歸零</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="ritualTargetInput" type="text" class="flex-1 rounded-xl border border-[#DCE3DF] bg-[#FAFBFB] px-3.5 py-2.5 text-sm font-medium text-[#111815]" value="我在100天內專注推進目標，每天用實際行動靠近理想生活" />
+          <button type="button" id="saveRitualTargetBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F6F5] hover:bg-[#E4EAE6] text-[#114735] border border-[#DCE3DF] shrink-0">
+            鎖定目標句
+          </button>
+        </div>
+
+        <!-- Typing Box (Anti-Paste) -->
+        <div class="pt-2 space-y-2">
+          <label for="ritualTypeInput" class="block text-xs font-medium text-[#114735]">請在下方輸入完整目標句並按 Enter（或點擊送出）：</label>
+          <div class="flex gap-2">
+            <input id="ritualTypeInput" type="text" autocomplete="off" class="flex-1 rounded-xl border-2 border-[#1B6B50]/40 px-4 py-3 text-sm text-[#111815] focus:outline-none focus:border-[#114735]" placeholder="親手輸入上面的目標句..." />
+            <button type="button" id="submitRitualLineBtn" class="px-5 py-3 rounded-xl text-sm font-semibold bg-[#114735] hover:bg-[#1B6B50] text-white transition-colors shrink-0">
+              +1 遍
+            </button>
+          </div>
+          <p id="ritualFeedback" class="text-xs text-[#52605A] min-h-[1rem]"></p>
+        </div>
+      </div>
+
+      <!-- 100 Beads Grid -->
+      <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-[#52605A]">
+          <span>百遍進度格（每點亮一格代表一次專注校準）</span>
+          <span class="font-mono-code" id="ritualPercent">0%</span>
+        </div>
+        <div id="beadsGrid" class="grid grid-cols-10 gap-2 pt-1"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 100-DAY GRID & BREAKTHROUGH LOG -->
+    <section id="tab-journey" class="tab-panel hidden space-y-6">
+      <!-- 10x10 Grid -->
+      <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 sm:p-6 space-y-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif-tc font-bold text-xl text-[#111815]">100 天實踐熱圖矩陣</h2>
+            <p class="text-xs text-[#52605A]">點擊已點亮的格子可回顧當天的感恩、信念與行動紀錄。</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-[#52605A]">
+            <span class="inline-block w-3 h-3 rounded bg-[#E4EAE6]"></span> 未完成
+            <span class="inline-block w-3 h-3 rounded bg-[#1B6B50] ml-2"></span> 已完成
+          </div>
+        </div>
+        <div id="hundredGrid" class="grid grid-cols-10 gap-1.5 sm:gap-2"></div>
+        <!-- Day Detail Inspector -->
+        <div id="dayInspector" class="hidden rounded-xl bg-[#F4F6F5] border border-[#DCE3DF] p-4 space-y-2 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-code text-xs font-bold text-[#114735]" id="inspectorDate"></span>
+            <button type="button" id="closeInspectorBtn" class="text-xs text-[#52605A] hover:text-[#111815]">關閉</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div><strong class="text-[#111815]">感恩：</strong><span id="inspQ1" class="text-[#2D3833]"></span></div>
+            <div><strong class="text-[#111815]">目標畫面：</strong><span id="inspQ2" class="text-[#2D3833]"></span></div>
+            <div><strong class="text-[#111815]">信念覺察：</strong><span id="inspQ3" class="text-[#2D3833]"></span></div>
+            <div><strong class="text-[#111815]">微行動：</strong><span id="inspQ4" class="text-[#2D3833]"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Breakthrough Log -->
+      <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 sm:p-6 space-y-4 shadow-sm">
+        <div>
+          <h2 class="font-serif-tc font-bold text-xl text-[#111815]">突破紀錄庫（Breakthrough Log）</h2>
+          <p class="text-xs text-[#52605A]">把每個微小進展與達成的成果存下來，在懷疑自己時回頭看看你走過的路。</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="evidenceInput" type="text" class="flex-1 rounded-xl border border-[#DCE3DF] bg-[#FAFBFB] px-3.5 py-2.5 text-sm" placeholder="記錄一件小突破或達成的成果（例如：主動寄出一封合作信、完成第一份草稿）" />
+          <button type="button" id="addEvidenceBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#114735] hover:bg-[#1B6B50] text-white transition-colors shrink-0">
+            + 新增紀錄
+          </button>
+        </div>
+
+        <ul id="evidenceList" class="space-y-2.5 pt-1"></ul>
+      </div>
+
+      <!-- Data Export / Import / Reset -->
+      <div class="rounded-2xl bg-white border border-[#DCE3DF] p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div>
+          <h3 class="font-serif-tc font-bold text-base text-[#111815]">本機資料隱私與備份</h3>
+          <p class="text-xs text-[#52605A]">所有日記僅儲存在你的瀏覽器本機，可隨時匯出 JSON 備份或從備份檔還原。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="exportJsonBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F6F5] hover:bg-[#E4EAE6] text-[#114735] border border-[#DCE3DF] transition-colors flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>匯出 JSON 備份</span>
+          </button>
+          <button type="button" id="importJsonBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F6F5] hover:bg-[#E4EAE6] text-[#114735] border border-[#DCE3DF] transition-colors flex items-center gap-1.5">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>匯入 JSON 還原</span>
+          </button>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          <button type="button" id="resetAllBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>清空本機資料</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-[#DCE3DF] bg-[#F4F6F5] py-5 px-4 text-center text-xs text-[#52605A]">
+    <div class="max-w-4xl mx-auto">
+      隱私說明：所有資料皆僅儲存在你的瀏覽器本機（localStorage），不會上傳至任何伺服器。更換裝置或清除快取前，請於「百日足跡」頁面匯出 JSON 備份。
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'days100_change_v1';
+      const LEGACY_STORAGE_KEY = 'manifestation_100_v1';
+
+      const BELIEF_REFRAMES = {
+        '怕失敗被笑': '「沒有人一開始就熟悉所有流程。把『擔心做不好』看作一次低成本的實驗，今天先花 15 分鐘踏出第一步。」',
+        '覺得自己不夠格': '「資格不是等別人頒發的，而是開始行動後邊做邊累積出來的。先回頭看看你已經完成的 3 件小事。」',
+        '完美主義拖延': '「完成永遠比完美更重要。今天不需要交出滿分作品，只需要完成一份『有形狀的草稿』。」',
+        '害怕金錢匱乏': '「焦慮往往來自目標模糊。把數字與期限寫進目標支票，幫助大腦從『擔心不足』切換成『尋找可行方案』。」'
+      };
+
+      const ICON_CIRCLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>';
+      const ICON_CHECK_CIRCLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#1B6B50]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+
+      function getTodayKey() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function addDaysToDate(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function parseLocalDate(ymd) {
+        if (typeof ymd !== 'string') return null;
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd.trim());
+        if (!m) return null;
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        const da = Number(m[3]);
+        const dt = new Date(y, mo - 1, da);
+        if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== da) return null;
+        return dt;
+      }
+
+      function defaultState() {
+        return {
+          check: {
+            amount: 100000,
+            current: 0,
+            unit: 'NT$ ',
+            purpose: '建立個人緊急預備金／完成專案里程碑',
+            targetDate: addDaysToDate(100),
+            signature: ''
+          },
+          entries: {},
+          ritual: {
+            target: '我在100天內專注推進目標，每天用實際行動靠近理想生活',
+            count: 0
+          },
+          evidences: [
+            { id: 'ev-sample-1', date: getTodayKey(), text: '啟動我的第 1 天《百日目標實踐日誌》，把目標寫下來並開始每日微行動' }
+          ]
+        };
+      }
+
+      function normalizeState(parsed) {
+        const base = defaultState();
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
+
+        if (parsed.check && typeof parsed.check === 'object') {
+          const amt = Number(parsed.check.amount);
+          const cur = Number(parsed.check.current);
+          base.check.amount = Number.isFinite(amt) && amt > 0 ? amt : base.check.amount;
+          base.check.current = Number.isFinite(cur) && cur >= 0 ? cur : 0;
+          base.check.unit = typeof parsed.check.unit === 'string' ? parsed.check.unit : base.check.unit;
+          base.check.purpose = typeof parsed.check.purpose === 'string' && parsed.check.purpose.trim()
+            ? parsed.check.purpose
+            : base.check.purpose;
+          base.check.targetDate = parseLocalDate(parsed.check.targetDate)
+            ? parsed.check.targetDate
+            : base.check.targetDate;
+          base.check.signature = typeof parsed.check.signature === 'string' && parsed.check.signature.startsWith('data:image/')
+            ? parsed.check.signature
+            : '';
+        }
+
+        if (parsed.entries && typeof parsed.entries === 'object' && !Array.isArray(parsed.entries)) {
+          const cleanEntries = {};
+          Object.keys(parsed.entries).forEach((k) => {
+            if (!parseLocalDate(k)) return;
+            const item = parsed.entries[k];
+            if (!item || typeof item !== 'object') return;
+            cleanEntries[k] = {
+              q1: typeof item.q1 === 'string' ? item.q1 : '',
+              q2: typeof item.q2 === 'string' ? item.q2 : '',
+              q3: typeof item.q3 === 'string' ? item.q3 : '',
+              q4: typeof item.q4 === 'string' ? item.q4 : '',
+              q4Done: !!item.q4Done
+            };
+          });
+          base.entries = cleanEntries;
+        }
+
+        if (parsed.ritual && typeof parsed.ritual === 'object') {
+          const cnt = Number(parsed.ritual.count);
+          base.ritual.target = typeof parsed.ritual.target === 'string' && parsed.ritual.target.trim()
+            ? parsed.ritual.target
+            : base.ritual.target;
+          base.ritual.count = Number.isFinite(cnt) ? Math.max(0, Math.min(100, Math.floor(cnt))) : 0;
+        }
+
+        if (Array.isArray(parsed.evidences)) {
+          base.evidences = parsed.evidences
+            .filter((ev) => ev && typeof ev === 'object' && typeof ev.text === 'string' && ev.text.trim())
+            .map((ev, idx) => ({
+              id: typeof ev.id === 'string' && ev.id ? ev.id : `ev-${Date.now()}-${idx}`,
+              date: typeof ev.date === 'string' && ev.date ? ev.date : getTodayKey(),
+              text: ev.text
+            }));
+        }
+
+        return base;
+      }
+
+      function loadState() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+            if (legacyRaw) {
+              raw = legacyRaw;
+            }
+          }
+          if (!raw) return defaultState();
+          return normalizeState(JSON.parse(raw));
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          return true;
+        } catch (e) {
+          showToast('本機儲存失敗（可能空間不足或處於無痕模式），建議立即匯出 JSON 備份');
+          return false;
+        }
+      }
+
+      let state = loadState();
+      let activeTodayKey = getTodayKey();
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2800);
+      }
+
+      // Navigation tabs
+      const tabs = document.querySelectorAll('.nav-tab');
+      const panels = document.querySelectorAll('.tab-panel');
+      function switchTab(tabName) {
+        tabs.forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('bg-[#114735]', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('text-[#2D3833]', !active);
+          btn.classList.toggle('hover:bg-[#E4EAE6]', !active);
+        });
+        panels.forEach(p => {
+          p.classList.toggle('hidden', p.id !== `tab-${tabName}`);
+        });
+      }
+
+      tabs.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('goToCheckBtn').addEventListener('click', () => switchTab('check'));
+
+      // Render Season Progress & Banner
+      function renderHeaderAndBanner() {
+        const count = Object.keys(state.entries).length;
+        document.getElementById('completedDaysCount').textContent = count;
+        const pct = Math.min(100, count);
+        document.getElementById('seasonProgressBar').style.width = `${pct}%`;
+
+        const c = state.check;
+        const formattedAmt = `${c.unit}${Number(c.amount || 0).toLocaleString()}`;
+        document.getElementById('bannerCheckTitle').textContent = formattedAmt;
+        document.getElementById('bannerCheckPurpose').textContent = c.purpose || '尚未填寫用途';
+
+        const targetDt = parseLocalDate(c.targetDate);
+        const todayDt = parseLocalDate(getTodayKey());
+        if (targetDt && todayDt) {
+          const daysLeft = Math.max(0, Math.round((targetDt - todayDt) / 86400000));
+          document.getElementById('bannerDaysLeft').textContent = `剩餘 ${daysLeft} 天`;
+        } else {
+          document.getElementById('bannerDaysLeft').textContent = '未設定期限';
+        }
+      }
+
+      // TAB 1: Today Logic
+      let q4Done = false;
+      function renderToday() {
+        const currentToday = getTodayKey();
+        document.getElementById('todayDateLabel').textContent = currentToday;
+        const entry = state.entries[currentToday];
+        const badge = document.getElementById('todayStatusBadge');
+
+        if (entry) {
+          document.getElementById('q1Input').value = entry.q1 || '';
+          document.getElementById('q2Input').value = entry.q2 || '';
+          document.getElementById('q3Input').value = entry.q3 || '';
+          document.getElementById('q4Input').value = entry.q4 || '';
+          q4Done = !!entry.q4Done;
+          badge.textContent = '已完成今日實踐紀錄';
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-[#114735] border border-emerald-200';
+        } else {
+          document.getElementById('q1Input').value = '';
+          document.getElementById('q2Input').value = '';
+          document.getElementById('q3Input').value = '';
+          document.getElementById('q4Input').value = '';
+          q4Done = false;
+          badge.textContent = '尚未完成今日紀錄';
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-[#9A4A0B] border border-amber-200';
+        }
+        updateQ4Button();
+      }
+
+      function updateQ4Button() {
+        const btn = document.getElementById('q4DoneToggle');
+        const label = document.getElementById('q4DoneLabel');
+        const iconWrap = document.getElementById('q4DoneIconWrap');
+        if (q4Done) {
+          btn.className = 'px-4 py-2.5 rounded-xl text-sm font-medium border border-emerald-300 bg-emerald-50 text-[#114735] transition-colors flex items-center justify-center gap-1.5 shrink-0';
+          iconWrap.innerHTML = ICON_CHECK_CIRCLE_SVG;
+          label.textContent = '行動已完成';
+        } else {
+          btn.className = 'px-4 py-2.5 rounded-xl text-sm font-medium border border-[#DCE3DF] bg-[#F4F6F5] text-[#2D3833] hover:bg-emerald-50 transition-colors flex items-center justify-center gap-1.5 shrink-0';
+          iconWrap.innerHTML = ICON_CIRCLE_SVG;
+          label.textContent = '標記行動完成';
+        }
+      }
+
+      document.querySelectorAll('.q1-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const inp = document.getElementById('q1Input');
+          const txt = chip.textContent.replace(/^\+\s*/, '');
+          inp.value = inp.value ? `${inp.value}\n• ${txt}` : `• ${txt}`;
+        });
+      });
+
+      document.querySelectorAll('.belief-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const key = chip.dataset.belief;
+          const inp = document.getElementById('q3Input');
+          if (!inp.value.includes(key)) {
+            inp.value = inp.value ? `${inp.value}；${key}` : key;
+          }
+          const box = document.getElementById('reframeBox');
+          document.getElementById('reframeText').textContent = BELIEF_REFRAMES[key] || '';
+          box.classList.remove('hidden');
+        });
+      });
+
+      document.getElementById('q4DoneToggle').addEventListener('click', () => {
+        q4Done = !q4Done;
+        updateQ4Button();
+        if (q4Done && typeof confetti === 'function') {
+          confetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
+        }
+      });
+
+      document.getElementById('saveTodayBtn').addEventListener('click', () => {
+        const currentToday = getTodayKey();
+        const q1 = document.getElementById('q1Input').value.trim();
+        const q2 = document.getElementById('q2Input').value.trim();
+        const q3 = document.getElementById('q3Input').value.trim();
+        const q4 = document.getElementById('q4Input').value.trim();
+
+        if (!q1 && !q2 && !q4) {
+          showToast('請至少填寫一項感恩、目標或今日行動');
+          return;
+        }
+
+        const isNew = !state.entries[currentToday];
+        state.entries[currentToday] = { q1, q2, q3, q4, q4Done };
+        if (!saveState()) return;
+        renderHeaderAndBanner();
+        renderToday();
+        renderGrid();
+        showToast(isNew ? '已點亮今日實踐進度！' : '已更新今日紀錄');
+        if (isNew && typeof confetti === 'function') {
+          confetti({ particleCount: 70, spread: 70, origin: { y: 0.65 } });
+        }
+      });
+
+      document.getElementById('promoteEvidenceBtn').addEventListener('click', () => {
+        const q4 = document.getElementById('q4Input').value.trim();
+        if (!q4) {
+          showToast('請先在 STEP 04 寫下今日行動');
+          return;
+        }
+        state.evidences.unshift({ id: `ev-${Date.now()}`, date: getTodayKey(), text: q4 });
+        if (!saveState()) return;
+        renderEvidenceList();
+        showToast('已將今日行動收錄至「突破紀錄」');
+      });
+
+      // TAB 2: Goal Commitment Check Logic
+      function renderCheck() {
+        const c = state.check;
+        document.getElementById('checkAmountInput').value = c.amount;
+        document.getElementById('checkUnitInput').value = c.unit;
+        document.getElementById('checkPurposeInput').value = c.purpose;
+        document.getElementById('checkDateInput').value = c.targetDate;
+
+        const amtStr = `${c.unit}${Number(c.amount || 0).toLocaleString()}`;
+        const curStr = `${c.unit}${Number(c.current || 0).toLocaleString()}`;
+        document.getElementById('checkPreviewAmount').textContent = amtStr;
+        document.getElementById('checkPreviewPurpose').textContent = c.purpose;
+        document.getElementById('checkPreviewDate').textContent = c.targetDate;
+
+        const pct = c.amount > 0 ? Math.min(100, Math.round((c.current / c.amount) * 100)) : 0;
+        document.getElementById('checkProgressLabel').textContent = `${pct}% (${curStr} / ${Number(c.amount || 0).toLocaleString()})`;
+        document.getElementById('checkProgressBar').style.width = `${pct}%`;
+
+        const sigImg = document.getElementById('sigPreviewImg');
+        const sigEmpty = document.getElementById('sigEmptyLabel');
+        if (c.signature) {
+          sigImg.src = c.signature;
+          sigImg.classList.remove('hidden');
+          sigEmpty.classList.add('hidden');
+        } else {
+          sigImg.removeAttribute('src');
+          sigImg.classList.add('hidden');
+          sigEmpty.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('saveCheckBtn').addEventListener('click', () => {
+        const amt = Number(document.getElementById('checkAmountInput').value) || 0;
+        if (amt <= 0) {
+          showToast('請輸入大於 0 的目標數值');
+          return;
+        }
+        state.check.amount = amt;
+        state.check.unit = document.getElementById('checkUnitInput').value || '';
+        state.check.purpose = document.getElementById('checkPurposeInput').value.trim() || '實現核心目標';
+        state.check.targetDate = document.getElementById('checkDateInput').value || addDaysToDate(100);
+        if (!saveState()) return;
+        renderCheck();
+        renderHeaderAndBanner();
+        showToast('目標支票已更新');
+      });
+
+      document.getElementById('addProgressBtn').addEventListener('click', () => {
+        const val = Number(document.getElementById('addProgressInput').value);
+        if (!Number.isFinite(val) || val <= 0) {
+          showToast('請輸入有效的推進數值');
+          return;
+        }
+        state.check.current = (state.check.current || 0) + val;
+        document.getElementById('addProgressInput').value = '';
+        if (!saveState()) return;
+        renderCheck();
+        showToast(`支票進度已推進 +${val.toLocaleString()}`);
+        if (state.check.current >= state.check.amount && typeof confetti === 'function') {
+          confetti({ particleCount: 100, spread: 80 });
+        }
+      });
+
+      document.getElementById('setProgressBtn').addEventListener('click', () => {
+        const raw = document.getElementById('setProgressInput').value.trim();
+        const val = Number(raw);
+        if (raw === '' || !Number.isFinite(val) || val < 0) {
+          showToast('請輸入 0 或大於 0 的累計數值');
+          return;
+        }
+        state.check.current = val;
+        document.getElementById('setProgressInput').value = '';
+        if (!saveState()) return;
+        renderCheck();
+        showToast(`已將目前累計進度設定為 ${val.toLocaleString()}`);
+      });
+
+      // Signature Canvas
+      const canvas = document.getElementById('sigCanvas');
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+      let sigHasStroke = false;
+      ctx.strokeStyle = '#114735';
+      ctx.fillStyle = '#114735';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      }
+
+      function startDraw(e) {
+        drawing = true;
+        sigHasStroke = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.arc(p.x, p.y, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      }
+      function moveDraw(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        sigHasStroke = true;
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+      function endDraw() { drawing = false; }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', moveDraw, { passive: false });
+      canvas.addEventListener('touchend', endDraw);
+
+      document.getElementById('clearSigBtn').addEventListener('click', () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        sigHasStroke = false;
+      });
+
+      document.getElementById('removeSigBtn').addEventListener('click', () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        sigHasStroke = false;
+        state.check.signature = '';
+        if (!saveState()) return;
+        renderCheck();
+        showToast('已移除支票上的簽名');
+      });
+
+      document.getElementById('saveSigBtn').addEventListener('click', () => {
+        if (!sigHasStroke) {
+          showToast('請先在簽名區手寫簽名');
+          return;
+        }
+        state.check.signature = canvas.toDataURL('image/png');
+        if (!saveState()) return;
+        renderCheck();
+        showToast('已將手寫簽名印上目標支票');
+      });
+
+      // TAB 3: 100x Writing Logic
+      function renderRitual() {
+        document.getElementById('ritualTargetInput').value = state.ritual.target;
+        const count = state.ritual.count;
+        document.getElementById('ritualCount').textContent = count;
+        document.getElementById('ritualPercent').textContent = `${count}%`;
+
+        const grid = document.getElementById('beadsGrid');
+        grid.innerHTML = '';
+        for (let i = 1; i <= 100; i++) {
+          const bead = document.createElement('div');
+          const lit = i <= count;
+          bead.className = `h-7 sm:h-8 rounded-lg flex items-center justify-center font-mono-code text-[11px] transition-all ${
+            lit ? 'bg-[#1B6B50] text-white font-bold shadow-sm' : 'bg-[#F4F6F5] text-[#52605A] border border-[#DCE3DF]'
+          }`;
+          bead.textContent = i;
+          grid.appendChild(bead);
+        }
+      }
+
+      const ritualTypeInput = document.getElementById('ritualTypeInput');
+      let isRitualComposing = false;
+      ritualTypeInput.addEventListener('compositionstart', () => {
+        isRitualComposing = true;
+      });
+      ritualTypeInput.addEventListener('compositionend', () => {
+        isRitualComposing = false;
+      });
+      ritualTypeInput.addEventListener('paste', (e) => {
+        e.preventDefault();
+        document.getElementById('ritualFeedback').textContent = '百遍書寫禁止貼上喔！請親手輸入讓大腦重新校準。';
+      });
+
+      function submitRitualLine() {
+        const typed = ritualTypeInput.value.trim();
+        const target = state.ritual.target.trim();
+        const fb = document.getElementById('ritualFeedback');
+
+        if (!typed) {
+          fb.textContent = '請先輸入目標句';
+          return;
+        }
+        if (typed !== target) {
+          fb.textContent = '輸入內容與鎖定的目標句不完全一致，請再核對一次。';
+          return;
+        }
+        if (state.ritual.count >= 100) {
+          fb.textContent = '你已經完成 100 遍目標書寫了！';
+          return;
+        }
+        state.ritual.count += 1;
+        ritualTypeInput.value = '';
+        fb.textContent = `完成第 ${state.ritual.count} 遍！`;
+        if (!saveState()) return;
+        renderRitual();
+        if (state.ritual.count === 100 && typeof confetti === 'function') {
+          confetti({ particleCount: 120, spread: 90 });
+          showToast('恭喜完成 100 遍目標書寫！');
+        }
+      }
+
+      document.getElementById('submitRitualLineBtn').addEventListener('click', submitRitualLine);
+      ritualTypeInput.addEventListener('keydown', (e) => {
+        if (e.isComposing || isRitualComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitRitualLine();
+        }
+      });
+
+      document.getElementById('saveRitualTargetBtn').addEventListener('click', () => {
+        const val = document.getElementById('ritualTargetInput').value.trim();
+        if (!val) return;
+        state.ritual.target = val;
+        if (!saveState()) return;
+        showToast('已鎖定目標句');
+      });
+
+      document.getElementById('resetRitualBtn').addEventListener('click', () => {
+        state.ritual.count = 0;
+        if (!saveState()) return;
+        renderRitual();
+        showToast('百遍計數已歸零');
+      });
+
+      // TAB 4: 100-Day Grid & Breakthrough Log
+      function renderGrid() {
+        const grid = document.getElementById('hundredGrid');
+        grid.innerHTML = '';
+        const dates = Object.keys(state.entries).sort();
+
+        for (let i = 0; i < 100; i++) {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          const dateKey = dates[i];
+          if (dateKey) {
+            cell.className = 'aspect-square rounded-lg bg-[#1B6B50] hover:bg-[#114735] text-white font-mono-code text-xs font-bold flex items-center justify-center transition-colors';
+            cell.textContent = i + 1;
+            cell.title = dateKey;
+            cell.addEventListener('click', () => openInspector(dateKey));
+          } else {
+            cell.className = 'aspect-square rounded-lg bg-[#E4EAE6] text-[#52605A] font-mono-code text-[11px] flex items-center justify-center cursor-default';
+            cell.textContent = i + 1;
+          }
+          grid.appendChild(cell);
+        }
+      }
+
+      function openInspector(dateKey) {
+        const e = state.entries[dateKey];
+        if (!e) return;
+        document.getElementById('inspectorDate').textContent = `${dateKey} 紀錄回顧`;
+        document.getElementById('inspQ1').textContent = e.q1 || '—';
+        document.getElementById('inspQ2').textContent = e.q2 || '—';
+        document.getElementById('inspQ3').textContent = e.q3 || '—';
+        document.getElementById('inspQ4').textContent = (e.q4 || '—') + (e.q4Done ? ' ✓' : '');
+        document.getElementById('dayInspector').classList.remove('hidden');
+      }
+
+      document.getElementById('closeInspectorBtn').addEventListener('click', () => {
+        document.getElementById('dayInspector').classList.add('hidden');
+      });
+
+      function renderEvidenceList() {
+        const list = document.getElementById('evidenceList');
+        list.innerHTML = '';
+        if (state.evidences.length === 0) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'text-xs text-[#52605A]';
+          emptyLi.textContent = '目前尚無突破紀錄，寫下你的第一個微小進展吧！';
+          list.appendChild(emptyLi);
+          return;
+        }
+        state.evidences.forEach(ev => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start justify-between gap-3 rounded-xl bg-[#F4F6F5] border border-[#DCE3DF] px-4 py-3 text-sm';
+
+          const contentWrap = document.createElement('div');
+          const dateSpan = document.createElement('span');
+          dateSpan.className = 'font-mono-code text-xs text-[#114735] mr-2';
+          dateSpan.textContent = ev.date;
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'text-[#111815]';
+          textSpan.textContent = ev.text;
+
+          contentWrap.appendChild(dateSpan);
+          contentWrap.appendChild(textSpan);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'del-ev text-xs text-[#52605A] hover:text-red-700 shrink-0';
+          delBtn.textContent = '移除';
+          delBtn.addEventListener('click', () => {
+            state.evidences = state.evidences.filter(item => item.id !== ev.id);
+            if (!saveState()) return;
+            renderEvidenceList();
+          });
+
+          li.appendChild(contentWrap);
+          li.appendChild(delBtn);
+          list.appendChild(li);
+        });
+      }
+
+      document.getElementById('addEvidenceBtn').addEventListener('click', () => {
+        const inp = document.getElementById('evidenceInput');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        state.evidences.unshift({ id: `ev-${Date.now()}`, date: getTodayKey(), text: txt });
+        inp.value = '';
+        if (!saveState()) return;
+        renderEvidenceList();
+        showToast('已收錄一筆突破紀錄');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const currentToday = getTodayKey();
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `100-days-backup-${currentToday}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已匯出 JSON 備份檔案');
+      });
+
+      const importJsonInput = document.getElementById('importJsonInput');
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        importJsonInput.click();
+      });
+
+      importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || typeof parsed !== 'object' || (!parsed.check && !parsed.entries && !parsed.evidences)) {
+              showToast('備份檔格式不正確，請選擇有效的 JSON 備份檔');
+              return;
+            }
+            if (!window.confirm('匯入備份將會覆蓋目前的本機紀錄，確定要繼續嗎？')) {
+              return;
+            }
+            state = normalizeState(parsed);
+            if (!saveState()) return;
+            renderAll();
+            showToast('已成功從 JSON 備份還原資料');
+          } catch (err) {
+            showToast('無法解析 JSON 檔案，請確認檔案未損毀');
+          } finally {
+            importJsonInput.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        if (!window.confirm('確定要清除所有本機日記、支票與紀錄嗎？此動作無法復原，建議先匯出 JSON 備份。')) {
+          return;
+        }
+        state = defaultState();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        sigHasStroke = false;
+        try {
+          localStorage.removeItem(LEGACY_STORAGE_KEY);
+        } catch (err) {
+          // Ignore
+        }
+        if (!saveState()) return;
+        document.getElementById('dayInspector').classList.add('hidden');
+        renderAll();
+        showToast('已清空本機資料並恢復預設狀態');
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        const currentToday = getTodayKey();
+        if (currentToday !== activeTodayKey) {
+          activeTodayKey = currentToday;
+          renderHeaderAndBanner();
+          renderToday();
+        }
+      });
+
+      function renderAll() {
+        renderHeaderAndBanner();
+        renderToday();
+        renderCheck();
+        renderRitual();
+        renderGrid();
+        renderEvidenceList();
+      }
+
+      // Init
+      renderAll();
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    })();
+  </script>
+</body>
+</html>
